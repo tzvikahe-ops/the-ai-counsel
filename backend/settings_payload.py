@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
+from .config import get_openrouter_api_key
 from .credentials import get_availability, has_secret
 from .credentials.ids import SETTINGS_FIELD_TO_SECRET_ID
 from .credentials.upgrade import ensure_credentials_upgraded
@@ -56,7 +57,9 @@ def build_settings_response(settings=None) -> Dict[str, Any]:
         "tavily_api_key_set": _key_set("api:tavily"),
         "brave_api_key_set": _key_set("api:brave"),
         "tinyfish_api_key_set": _key_set("api:tinyfish"),
-        "openrouter_api_key_set": _key_set("api:openrouter"),
+        # OpenRouter also falls back to the OPENROUTER_API_KEY env var (see
+        # config.get_openrouter_api_key); report it as set so the UI loads models.
+        "openrouter_api_key_set": bool(get_openrouter_api_key()),
         "openai_api_key_set": _key_set("api:openai"),
         "anthropic_api_key_set": _key_set("api:anthropic"),
         "google_api_key_set": _key_set("api:google"),
