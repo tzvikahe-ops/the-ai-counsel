@@ -57,6 +57,7 @@ def build_settings_response(settings=None) -> Dict[str, Any]:
         "tavily_api_key_set": _key_set("api:tavily"),
         "brave_api_key_set": _key_set("api:brave"),
         "tinyfish_api_key_set": _key_set("api:tinyfish"),
+        "specstream_api_key_set": _key_set("api:specstream"),
         # OpenRouter also falls back to the OPENROUTER_API_KEY env var (see
         # config.get_openrouter_api_key); report it as set so the UI loads models.
         "openrouter_api_key_set": bool(get_openrouter_api_key()),

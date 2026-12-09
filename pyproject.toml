@@ -1,6 +1,6 @@
 [project]
 name = "the-ai-counsel"
-version = "0.13.1+he.1"
+version = "0.16.0+he.1"
 description = "The AI Counsel - Collective AI Intelligence"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,7 +15,8 @@ dependencies = [
     "python-multipart>=0.0.20",
     "ddgs>=8.0.0",
     "yake>=0.4.8",
-    "mcp[cli]>=1.0.0",
+    "mcp[cli]>=1.27.1",
+    "anyio>=4.5",
     "keyring>=25.7.0",
 ]
 

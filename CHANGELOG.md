@@ -5,6 +5,33 @@ All notable changes to The AI Counsel will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0+he.1] - 2026-12-09
+
+> Hebrew edition synced with upstream's search work through v0.16.0. Upstream's
+> Traditional Chinese interface (v0.14.0 / v0.14.1) is intentionally not included: it
+> uses upstream's own i18n layer, while this edition keeps `react-i18next` for Hebrew.
+
+### Added
+- Three optional web search providers for Council and Advisors, ported from upstream
+  v0.15.0 and v0.16.0: Parallel MCP (no API key), Keenable (no API key; optional
+  `KEENABLE_API_KEY` in the backend environment), and SpecStream (API key via
+  Settings or `SPECSTREAM_API_KEY`). Each one fetches articles through its own service.
+- Hebrew and English descriptions for every search provider in Settings. The provider
+  descriptions were previously hardcoded in English.
+
+### Fixed
+- The council screen showed "No models available" when the OpenRouter key was set only
+  in the `OPENROUTER_API_KEY` environment variable. The backend already used that key,
+  but the settings payload reported it as missing, so the UI never loaded OpenRouter
+  models. `openrouter_api_key_set` now reflects the same lookup the backend uses.
+- Council and Advisors refresh their search menus when a search provider key is
+  disconnected (from upstream v0.16.0).
+
+### Thanks
+- Upstream contributors [@georgeatparallel](https://github.com/georgeatparallel)
+  (Parallel MCP), [@KGKallasmaa](https://github.com/KGKallasmaa) (Keenable), and
+  [@Specstreamai](https://github.com/Specstreamai) (SpecStream).
+
 ## [0.13.1+he.1] - 2026-09-28
 
 > Hebrew edition fully synced with upstream through v0.13.1: custom advisor personas

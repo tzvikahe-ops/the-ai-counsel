@@ -303,7 +303,7 @@
       "disconnectAllConfirmPrompt": "This removes every stored API key and OAuth login from the credential store.",
       "disconnectAllConfirmListIntro": "This will clear:",
       "disconnectAllConfirmItem1": "OpenRouter, Groq, OpenCode, and direct provider keys",
-      "disconnectAllConfirmItem2": "Search provider keys (Tavily, Brave, Serper, TinyFish)",
+      "disconnectAllConfirmItem2": "Search provider keys (Tavily, Brave, Serper, TinyFish, SpecStream)",
       "disconnectAllConfirmItem3": "Subscription OAuth (xAI, ChatGPT, Copilot)",
       "disconnectAllConfirmItem4": "Custom endpoint URL / name",
       "disconnectAllConfirmItem5": "Provider toggles → all disabled",
@@ -717,8 +717,8 @@
   },
   "search": {
     "providerHeading": "Web Search Provider",
-    "fullArticleLabel": "Full Article Fetch (Jina AI)",
-    "fullArticleDesc": "Uses Jina AI to read the full text of the top search results.",
+    "fullArticleLabel": "Full Article Fetch",
+    "fullArticleDesc": "Fetch article text for the top search results.",
     "fullArticleZero": "Set to 0 to disable.",
     "resultsCount": "{{n}} results",
     "ddgOptimization": "DuckDuckGo Optimization",
@@ -744,7 +744,18 @@
     "tinyfishFreeNote2": "for higher limits.",
     "getApiKeyAt": "Get API key at",
     "getFreeApiKeyAt": "Get free API key at",
-    "enterKey": "Enter API key"
+    "enterKey": "Enter API key",
+    "providerDesc": {
+      "duckduckgo": "Hybrid web + news search with smart optimization. Fast and free.",
+      "serper": "Real Google search results. 2,500 free queries. Fast and accurate.",
+      "tavily": "Purpose-built for LLMs. Returns rich, relevant content. Requires API key.",
+      "brave": "Privacy-focused search. 2,000 free queries/month. Requires API key.",
+      "tinyfish": "AI-powered search with free tier (5 req/min). Free API key, no credit card. Includes batch content fetching.",
+      "parallel": "Free web search with no API key. Sends your search query and any article URLs selected for fetching to Parallel.",
+      "keenable": "Search and fetch pages without an API key. Keenable logs your query, which can include your full prompt, and any URLs sent for fetching.",
+      "specstream": "Requires an API key. SpecStream receives your query, which can include your full prompt, and any URLs sent for fetching. Search history is saved unless zero retention is enabled on your key."
+    },
+    "specstreamKeyAria": "SpecStream API key"
   },
   "modelSelect": {
     "placeholder": "Search and select a model...",

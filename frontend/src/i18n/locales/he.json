@@ -303,7 +303,7 @@
       "disconnectAllConfirmPrompt": "פעולה זו מסירה כל מפתח API וכניסת OAuth שמורים מחנות האישורים.",
       "disconnectAllConfirmListIntro": "פעולה זו תנקה:",
       "disconnectAllConfirmItem1": "מפתחות OpenRouter, Groq, OpenCode, וספקים ישירים",
-      "disconnectAllConfirmItem2": "מפתחות ספקי חיפוש (Tavily, Brave, Serper, TinyFish)",
+      "disconnectAllConfirmItem2": "מפתחות ספקי חיפוש (Tavily, Brave, Serper, TinyFish, SpecStream)",
       "disconnectAllConfirmItem3": "כניסות OAuth של מנויים (xAI, ChatGPT, Copilot)",
       "disconnectAllConfirmItem4": "כתובת URL / שם endpoint מותאם אישית",
       "disconnectAllConfirmItem5": "מתגי ספקים ← כולם יושבתו",
@@ -779,8 +779,8 @@
   },
   "search": {
     "providerHeading": "ספק חיפוש ברשת",
-    "fullArticleLabel": "טעינת כתבה מלאה (Jina AI)",
-    "fullArticleDesc": "משתמש ב-Jina AI כדי לקרוא את הטקסט המלא של תוצאות החיפוש העליונות.",
+    "fullArticleLabel": "טעינת כתבה מלאה",
+    "fullArticleDesc": "טוען את הטקסט המלא של תוצאות החיפוש העליונות.",
     "fullArticleZero": "הגדר ל-0 כדי להשבית.",
     "resultsCount": "{{n}} תוצאות",
     "ddgOptimization": "מיטוב DuckDuckGo",
@@ -806,7 +806,18 @@
     "tinyfishFreeNote2": "למגבלות גבוהות יותר.",
     "getApiKeyAt": "השג מפתח API ב",
     "getFreeApiKeyAt": "השג מפתח API חינם ב",
-    "enterKey": "הזן מפתח API"
+    "enterKey": "הזן מפתח API",
+    "providerDesc": {
+      "duckduckgo": "חיפוש משולב באתרים ובחדשות, עם אופטימיזציה חכמה. מהיר וחינמי.",
+      "serper": "תוצאות חיפוש אמיתיות של Google. ‏2,500 חיפושים חינם. מהיר ומדויק.",
+      "tavily": "נבנה במיוחד בשביל מודלי שפה ומחזיר תוכן עשיר ורלוונטי. דורש מפתח API.",
+      "brave": "חיפוש ששומר על הפרטיות. ‏2,000 חיפושים חינם בחודש. דורש מפתח API.",
+      "tinyfish": "חיפוש מבוסס AI עם מסלול חינמי (5 בקשות לדקה). מפתח API חינמי, בלי כרטיס אשראי. כולל טעינה של כמה דפים בבת אחת.",
+      "parallel": "חיפוש חינמי ברשת, בלי מפתח API. שאילתת החיפוש והכתובות של הכתבות שנבחרו לטעינה נשלחות ל-Parallel.",
+      "keenable": "חיפוש וטעינת דפים בלי מפתח API. השירות שומר את השאילתה, שיכולה לכלול את כל הפרומפט שלך, ואת הכתובות שנשלחות לטעינה.",
+      "specstream": "דורש מפתח API. השירות מקבל את השאילתה, שיכולה לכלול את כל הפרומפט שלך, ואת הכתובות שנשלחות לטעינה. היסטוריית החיפושים נשמרת, אלא אם הפעלת במפתח מצב של אפס שמירה (zero retention)."
+    },
+    "specstreamKeyAria": "מפתח API של SpecStream"
   },
   "modelSelect": {
     "placeholder": "חפש ובחר מודל...",

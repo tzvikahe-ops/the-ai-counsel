@@ -8,15 +8,10 @@ export const SEARCH_PROVIDERS = [
     { id: 'tavily', name: 'Tavily', requiresKey: true, keyType: 'tavily' },
     { id: 'brave', name: 'Brave Search', requiresKey: true, keyType: 'brave' },
     { id: 'tinyfish', name: 'TinyFish', requiresKey: true, keyType: 'tinyfish' },
+    { id: 'parallel', name: 'Parallel MCP', requiresKey: false, keyType: null },
+    { id: 'keenable', name: 'Keenable', requiresKey: false, keyType: null },
+    { id: 'specstream', name: 'SpecStream', requiresKey: true, keyType: 'specstream' },
 ];
-
-const PROVIDER_DESCRIPTIONS = {
-    duckduckgo: 'Hybrid web + news search with smart optimization. Fast and free.',
-    serper: 'Real Google search results. 2,500 free queries. Fast and accurate.',
-    tavily: 'Purpose-built for LLMs. Returns rich, relevant content. Requires API key.',
-    brave: 'Privacy-focused search. 2,000 free queries/month. Requires API key.',
-    tinyfish: 'AI-powered search with free tier (5 req/min). Free API key, no credit card. Includes batch content fetching.',
-};
 
 export default function SearchSettings({
     settings,
@@ -50,6 +45,13 @@ export default function SearchSettings({
     isTestingTinyfish,
     tinyfishTestResult,
     setTinyfishTestResult,
+    // SpecStream
+    specstreamApiKey,
+    setSpecstreamApiKey,
+    handleTestSpecstream,
+    isTestingSpecstream,
+    specstreamTestResult,
+    setSpecstreamTestResult,
     // Other Settings
     fullContentResults,
     setFullContentResults,
@@ -79,7 +81,7 @@ export default function SearchSettings({
                             />
                             <div className="provider-info">
                                 <span className="provider-name ltr">{provider.name}</span>
-                                <span className="provider-description">{PROVIDER_DESCRIPTIONS[provider.id]}</span>
+                                <span className="provider-description">{t(`search.providerDesc.${provider.id}`)}</span>
                             </div>
                         </label>
 
@@ -272,6 +274,59 @@ export default function SearchSettings({
                                     style={{ marginTop: '8px', display: 'inline-block', fontSize: 'calc(12px * var(--font-scale))', color: '#60a5fa' }}
                                 >
                                     {t('search.getFreeApiKeyAt')} <span className="ltr">agent.tinyfish.ai</span> →
+                                </a>
+                            </div>
+                        )}
+
+                        {/* Inline API Key Input for SpecStream */}
+                        {selectedSearchProvider === 'specstream' && provider.id === 'specstream' && (
+                            <div className="inline-api-key-section">
+                                <div className="api-key-input-row">
+                                    <input
+                                        type="password"
+                                        aria-label={t('search.specstreamKeyAria')}
+                                        placeholder={settings?.specstream_api_key_set ? '••••••••••••••••' : t('search.enterKey')}
+                                        value={specstreamApiKey}
+                                        onChange={e => {
+                                            setSpecstreamApiKey(e.target.value);
+                                            if (setSpecstreamTestResult) setSpecstreamTestResult(null);
+                                        }}
+                                        className={settings?.specstream_api_key_set && !specstreamApiKey ? 'key-configured' : ''}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="test-button"
+                                        onClick={handleTestSpecstream}
+                                        disabled={isTestingSpecstream || (!specstreamApiKey && !settings?.specstream_api_key_set)}
+                                    >
+                                        {isTestingSpecstream ? t('providers.testing') : (settings?.specstream_api_key_set && !specstreamApiKey ? t('providers.retest') : t('providers.test'))}
+                                    </button>
+                                </div>
+                                {settings?.specstream_api_key_set && !specstreamApiKey && (
+                                    <div className="key-status set key-status-row">
+                                        <span>{t('providers.apiKeyConfigured')}</span>
+                                        <button
+                                            type="button"
+                                            className="test-button danger"
+                                            onClick={() => onDisconnectSearchKey?.('specstream')}
+                                        >
+                                            {t('providers.disconnect')}
+                                        </button>
+                                    </div>
+                                )}
+                                {specstreamTestResult && (
+                                    <div className={`test-result ${specstreamTestResult.success ? 'success' : 'error'}`}>
+                                        {specstreamTestResult.success ? '✓' : '✗'} {getLocalTestMessage(specstreamTestResult.message, t)}
+                                    </div>
+                                )}
+                                <a
+                                    href="https://specstream.ai"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="api-key-link"
+                                    style={{ marginTop: '8px', display: 'inline-block', fontSize: 'calc(12px * var(--font-scale))', color: '#60a5fa' }}
+                                >
+                                    {t('search.getApiKeyAt')} <span className="ltr">specstream.ai</span> →
                                 </a>
                             </div>
                         )}
