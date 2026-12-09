@@ -90,7 +90,7 @@ export default function Sidebar({
               onMouseLeave={e => e.target.style.opacity = '0.7'}
             >jacob-bd</a>
           </div>
-          <div className="sidebar-version" lang="en" dir="ltr">v0.13.1+he.1</div>
+          <div className="sidebar-version" lang="en" dir="ltr">v0.16.0+he.1</div>
         </div>
         <div className="sidebar-header-actions">
           {onToggleTheme && (

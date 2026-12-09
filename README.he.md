@@ -412,10 +412,27 @@ npm install --prefix frontend && \
       <td>מפתח API</td>
       <td>ממוקד פרטיות, 2,000 שאילתות חינם לחודש</td>
     </tr>
+    <tr>
+      <td><strong>Parallel MCP</strong></td>
+      <td>חינם</td>
+      <td>חיפוש וטעינת כתבות בלי מפתח API</td>
+    </tr>
+    <tr>
+      <td><strong>Keenable</strong></td>
+      <td>חינם</td>
+      <td>חיפוש וטעינת כתבות בלי מפתח API (מוגבל לפי כתובת IP). אפשר להגדיר מפתח משלך ב-<code>KEENABLE_API_KEY</code></td>
+    </tr>
+    <tr>
+      <td><strong>SpecStream</strong></td>
+      <td>מפתח API</td>
+      <td>תוצאות חיפוש עם הקטעים הרלוונטיים ביותר מכל דף</td>
+    </tr>
   </tbody>
 </table>
 
-**טעינת כתבה מלאה**: משתמש ב-[Jina Reader](https://jina.ai/reader) כדי לחלץ תוכן כתבה מלא מתוצאות חיפוש עליונות (הגדרה 0-10 תוצאות).
+**טעינת כתבה מלאה**: טוען את התוכן המלא של עד 10 תוצאות חיפוש עליונות. ‏Parallel MCP, ‏Keenable ו-SpecStream טוענים כתבות דרך השירותים שלהם, ושאר הספקים משתמשים ב-[Jina Reader](https://jina.ai/reader).
+
+**פרטיות**: שלושת הספקים החדשים מקבלים את שאילתת החיפוש, שיכולה לכלול את כל הפרומפט, ואת הכתובות שנבחרו לטעינה. ‏Keenable שומר תיעוד של שאילתות וכתובות ([מדיניות](https://docs.keenable.ai/data-privacy)), ו-SpecStream שומר היסטוריית חיפושים אלא אם הופעל במפתח מצב של אפס שמירה ([מדיניות](https://specstream.ai/security#what-we-keep-of-your-queries-and-pages)).
 
 ### בקרת טמפרטורה
 
