@@ -1,6 +1,7 @@
 .app {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* real visible height on mobile browsers */
   width: 100vw;
   overflow: hidden;
   background: transparent;

@@ -121,6 +121,7 @@ body {
   background-attachment: fixed;
   color: var(--text-primary);
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
