@@ -17,6 +17,11 @@ const getApiBase = () => {
     return import.meta.env.VITE_API_URL;
   }
   if (import.meta.env.DEV) {
+    // Over HTTPS (a reverse proxy such as tailscale serve), go through the
+    // Vite dev-server proxy on the same origin to avoid mixed content.
+    if (window.location.protocol === 'https:') {
+      return window.location.origin;
+    }
     return `http://${window.location.hostname}:${BACKEND_PORT}`;
   }
   if (window.__AI_COUNSEL_CONFIG__) {

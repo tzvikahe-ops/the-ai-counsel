@@ -15,6 +15,15 @@ export default defineConfig(({ mode }) => {
     server: {
       port: frontendPort,
       strictPort: true,
+      // Same-origin API path, used when the UI is opened over HTTPS
+      // (e.g. through `tailscale serve`), where calling http://host:8001
+      // directly would be blocked as mixed content.
+      proxy: {
+        '/api': {
+          target: `http://127.0.0.1:${backendPort}`,
+          changeOrigin: false,
+        },
+      },
     },
     preview: {
       port: frontendPort,
