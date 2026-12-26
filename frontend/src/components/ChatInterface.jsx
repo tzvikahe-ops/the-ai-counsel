@@ -15,6 +15,7 @@ import Stage4, { Stage4Skeleton } from './Stage4';
 import RoundNavigator from './RoundNavigator';
 import CostReport from './CostReport';
 import DocumentUpload from './DocumentUpload';
+import { loadChatSearchChoice, saveChatSearchChoice } from '../utils/searchChoice';
 import './ChatInterface.css';
 
 function hasStage1Results(msg) {
@@ -129,7 +130,16 @@ export default function ChatInterface({
 }) {
     const { t } = useTranslation();
     const [input, setInput] = useState('');
-    const [selectedSearchProvider, setSelectedSearchProvider] = useState(null);
+    // undefined = not picked in this view yet -> use the remembered choice
+    // (or the default provider from Settings if nothing was ever picked).
+    const [pickedSearchProvider, setPickedSearchProvider] = useState(undefined);
+    const selectedSearchProvider = pickedSearchProvider !== undefined
+        ? pickedSearchProvider
+        : loadChatSearchChoice(searchProvider);
+    const setSelectedSearchProvider = (providerId) => {
+        setPickedSearchProvider(providerId);
+        saveChatSearchChoice(providerId);
+    };
     const activeSearchProvider = availableSearchProviders.find(p => p.id === selectedSearchProvider)?.id ?? null;
     const [searchPopoverOpen, setSearchPopoverOpen] = useState(false);
     const [documentPayload, setDocumentPayload] = useState({ documents: [], attachments: [], warnings: [] });
