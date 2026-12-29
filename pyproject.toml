@@ -23,6 +23,20 @@ dependencies = [
 [project.scripts]
 the-ai-counsel-mcp = "the_ai_counsel_mcp.__main__:main"
 
+[project.optional-dependencies]
+local-voice = [
+    "faster-whisper>=1.1.0",
+    "nvidia-cublas-cu12>=12.4 ; sys_platform == 'linux' or sys_platform == 'win32'",
+    "nvidia-cudnn-cu12>=9.1 ; sys_platform == 'linux' or sys_platform == 'win32'",
+    # faster-whisper's VAD; onnxruntime 1.24+ ships no wheels for Python 3.10.
+    "onnxruntime<1.24 ; python_full_version < '3.11'",
+]
+
+[tool.uv]
+# The CUDA wheels in the local-voice extra ship Windows builds only for some
+# releases; make the resolver pick ones that exist for Windows x64 too.
+required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.0.3",

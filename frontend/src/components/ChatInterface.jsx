@@ -15,6 +15,8 @@ import Stage4, { Stage4Skeleton } from './Stage4';
 import RoundNavigator from './RoundNavigator';
 import CostReport from './CostReport';
 import DocumentUpload from './DocumentUpload';
+import VoiceInputButton from './VoiceInputButton';
+import { loadChatSearchChoice, saveChatSearchChoice } from '../utils/searchChoice';
 import './ChatInterface.css';
 
 function hasStage1Results(msg) {
@@ -129,12 +131,28 @@ export default function ChatInterface({
 }) {
     const { t } = useTranslation();
     const [input, setInput] = useState('');
-    const [selectedSearchProvider, setSelectedSearchProvider] = useState(null);
+    // undefined = not picked in this view yet -> use the remembered choice
+    // (or the default provider from Settings if nothing was ever picked).
+    const [pickedSearchProvider, setPickedSearchProvider] = useState(undefined);
+    const selectedSearchProvider = pickedSearchProvider !== undefined
+        ? pickedSearchProvider
+        : loadChatSearchChoice(searchProvider);
+    const setSelectedSearchProvider = (providerId) => {
+        setPickedSearchProvider(providerId);
+        saveChatSearchChoice(providerId);
+    };
     const activeSearchProvider = availableSearchProviders.find(p => p.id === selectedSearchProvider)?.id ?? null;
     const [searchPopoverOpen, setSearchPopoverOpen] = useState(false);
     const [documentPayload, setDocumentPayload] = useState({ documents: [], attachments: [], warnings: [] });
     const [documentsBusy, setDocumentsBusy] = useState(false);
     const [documentResetKey, setDocumentResetKey] = useState(0);
+    const [voiceStatus, setVoiceStatus] = useState('idle');
+    const voiceBusy = voiceStatus !== 'idle';
+    const isVoiceRecording = voiceStatus === 'recording';
+    const messageInputRef = useRef(null);
+    // Text that was in the box when recording started; dictated text goes after it.
+    const inputRef = useRef(input);
+    const voiceBaseRef = useRef('');
     const searchPopoverRef = useRef(null);
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -171,6 +189,38 @@ export default function ChatInterface({
         }
     }, [conversation]);
 
+    // Grow the composer with its content (up to the CSS max-height) so a
+    // long dictated message can be reviewed before sending.
+    useLayoutEffect(() => {
+        const el = messageInputRef.current;
+        if (!el) return;
+        if (!input) {
+            el.style.height = '';
+            return;
+        }
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+        // Keep the newest dictated words in view once the box hits its max height.
+        if (voiceStatus !== 'idle') el.scrollTop = el.scrollHeight;
+    }, [input, voiceStatus]);
+
+    useEffect(() => {
+        inputRef.current = input;
+    }, [input]);
+
+    const handleVoiceStart = () => {
+        voiceBaseRef.current = inputRef.current;
+    };
+
+    const handleVoiceText = (text) => {
+        const base = voiceBaseRef.current;
+        setInput(base.trim() ? `${base.replace(/\s+$/, '')} ${text}` : text);
+    };
+
+    const handleVoiceCancel = () => {
+        setInput(voiceBaseRef.current);
+    };
+
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (searchPopoverRef.current && !searchPopoverRef.current.contains(e.target)) {
@@ -183,7 +233,7 @@ export default function ChatInterface({
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (input.trim() && !isLoading && !documentsBusy) {
+        if (input.trim() && !isLoading && !documentsBusy && !voiceBusy) {
             onSendMessage(input, activeSearchProvider, documentPayload);
             setInput('');
             setDocumentPayload({ documents: [], attachments: [], warnings: [] });
@@ -431,22 +481,38 @@ export default function ChatInterface({
                             </div>
 
                             <textarea
+                                ref={messageInputRef}
                                 className="message-input"
-                                placeholder={isLoading ? t('chat.consultingPlaceholder') : t('chat.askPlaceholder')}
+                                readOnly={voiceBusy}
+                                placeholder={isLoading
+                                    ? t('chat.consultingPlaceholder')
+                                    : isVoiceRecording
+                                        ? t('voiceInput.listening')
+                                        : voiceStatus === 'transcribing'
+                                            ? t('voiceInput.transcribing')
+                                            : t('chat.askPlaceholder')}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
                                 disabled={isLoading}
                                 rows={1}
-                                style={{ height: 'auto', minHeight: '24px' }}
+                                style={{ minHeight: '24px' }}
+                            />
+
+                            <VoiceInputButton
+                                onRecordingStart={handleVoiceStart}
+                                onTranscriptUpdate={handleVoiceText}
+                                onRecordingCancel={handleVoiceCancel}
+                                onStatusChange={setVoiceStatus}
+                                disabled={isLoading}
                             />
 
                             {isLoading ? (
                                 <button type="button" className="send-button stop-button" onClick={onAbort} title={t('chat.stopGeneration')}>
                                     ⏹
                                 </button>
-                            ) : (
-                                <button type="submit" className="send-button" disabled={!input.trim() || documentsBusy}>
+                            ) : isVoiceRecording ? null : (
+                                <button type="submit" className="send-button" disabled={!input.trim() || documentsBusy || voiceBusy}>
                                     ➤
                                 </button>
                             )}

@@ -58,6 +58,7 @@ from .personas import (
     delete_persona,
 )
 from .advisors import run_debate
+from .transcribe import TranscriptionError, decode_audio, engine_status, transcribe_audio
 from .debate import run_iterative_debate, MAX_DEBATE_ROUNDS
 from .documents import (
     DocumentError,
@@ -489,6 +490,35 @@ async def extract_documents_json_endpoint(body: DocumentExtractJsonRequest):
         return _documents_response(documents)
     except DocumentError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class TranscribeRequest(BaseModel):
+    audio_base64: str
+    # webm/mp4/ogg (the browser's own recording) only when the engine endpoint
+    # reports accepts_compressed; otherwise the browser converts to WAV first.
+    format: Literal["wav", "webm", "mp4", "ogg"] = "wav"
+    language: str = "he"
+    # True while the user is still recording: a quick draft from a faster model.
+    partial: bool = False
+
+
+@app.get("/api/transcribe/engine")
+async def transcribe_engine_endpoint():
+    """Which voice engine is available; also starts loading the local model."""
+    return engine_status()
+
+
+@app.post("/api/transcribe")
+async def transcribe_endpoint(body: TranscribeRequest):
+    """Turn a voice recording from the chat composer into text."""
+    try:
+        audio = decode_audio(body.audio_base64)
+        return await transcribe_audio(audio, body.format, body.language, body.partial)
+    except TranscriptionError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
 
 
 def _validate_execution_mode(mode: str) -> None:

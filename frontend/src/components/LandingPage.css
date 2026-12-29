@@ -3,11 +3,13 @@
 .landing-page {
   position: relative;
   display: flex;
-  align-items: center;
+  /* `safe` keeps the top reachable when content is taller than the screen */
+  align-items: safe center;
   justify-content: center;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Static gradient orbs avoid continuous GPU compositing behind glass panels. */
@@ -438,5 +440,7 @@
 
   .landing-inner {
     gap: 36px;
+    /* Clear the fixed mobile menu button */
+    padding-top: 76px;
   }
 }

@@ -590,7 +590,8 @@
 
 .input-row-top {
   display: flex;
-  align-items: center;
+  /* Keep the buttons at the bottom when the textarea grows over several lines */
+  align-items: flex-end;
   gap: 12px;
 }
 
@@ -836,6 +837,16 @@
   .send-button {
     width: 40px;
     height: 40px;
+  }
+
+  /* Leave room for the textarea next to the mic and send buttons:
+     the globe icon alone still shows (by its color) whether search is on. */
+  .input-row-top {
+    gap: 8px;
+  }
+
+  .input-row-top .search-label {
+    display: none;
   }
 }
 /* Advisor mode - full-height scrollable setup */

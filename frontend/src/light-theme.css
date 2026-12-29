@@ -575,6 +575,45 @@
   background: #B91C1C;
 }
 
+/* Voice input (mic button next to the composer) */
+[data-theme="light"] .voice-input__button {
+  color: #3F3F46;
+  border-color: var(--border-color);
+  background: #ffffff;
+}
+[data-theme="light"] .voice-input__button:hover:not(:disabled) {
+  color: #15803D;
+  border-color: #15803D;
+  background: var(--accent-primary-dim);
+}
+[data-theme="light"] .voice-input__button--recording,
+[data-theme="light"] .voice-input__button--recording:hover:not(:disabled) {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #ffffff;
+}
+[data-theme="light"] .voice-input__button--busy:disabled {
+  color: #15803D;
+}
+[data-theme="light"] .voice-input__timer {
+  color: #B91C1C;
+}
+[data-theme="light"] .voice-input__dot {
+  background: #B91C1C;
+}
+[data-theme="light"] .voice-input__status {
+  color: #3F3F46;
+}
+[data-theme="light"] .voice-input__cancel:hover {
+  background: rgba(54, 51, 34, 0.08);
+}
+[data-theme="light"] .voice-input__error {
+  background: #FBFAF5;
+  border-color: rgba(185, 28, 28, 0.35);
+  color: #27272A;
+  box-shadow: 0 12px 32px rgba(54, 51, 34, 0.14);
+}
+
 /* Search popover (floating dropdown above input) */
 [data-theme="light"] .search-popover {
   background: #FBFAF5;

@@ -1647,13 +1647,15 @@ function App() {
   return (
     <div className="app">
       {/* Mobile hamburger menu button */}
-      <button
-        className="mobile-menu-btn"
-        onClick={() => setSidebarOpen(true)}
-        aria-label={i18n.t('sidebar.openMenu')}
-      >
-        <span className="hamburger-icon"></span>
-      </button>
+      {!sidebarOpen && (
+        <button
+          className="mobile-menu-btn"
+          onClick={() => setSidebarOpen(true)}
+          aria-label={i18n.t('sidebar.openMenu')}
+        >
+          <span className="hamburger-icon"></span>
+        </button>
+      )}
 
       <Sidebar
         conversations={conversations}

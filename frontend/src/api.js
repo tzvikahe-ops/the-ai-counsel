@@ -17,6 +17,11 @@ const getApiBase = () => {
     return import.meta.env.VITE_API_URL;
   }
   if (import.meta.env.DEV) {
+    // Over HTTPS (a reverse proxy such as tailscale serve), go through the
+    // Vite dev-server proxy on the same origin to avoid mixed content.
+    if (window.location.protocol === 'https:') {
+      return window.location.origin;
+    }
     return `http://${window.location.hostname}:${BACKEND_PORT}`;
   }
   if (window.__AI_COUNSEL_CONFIG__) {
@@ -470,6 +475,28 @@ export const api = {
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw new Error(data.detail || 'Failed to extract documents');
+    }
+    return response.json();
+  },
+
+  async getTranscribeEngine() {
+    const response = await fetch(`${API_BASE}/api/transcribe/engine`);
+    if (!response.ok) throw new Error('Failed to get voice engine');
+    return response.json();
+  },
+
+  async transcribeAudio(audioBase64, language, { partial = false, signal, format = 'wav' } = {}) {
+    const response = await fetch(`${API_BASE}/api/transcribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: audioBase64, format, language, partial }),
+      signal,
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const error = new Error(data.detail?.message || 'Transcription failed');
+      error.code = data.detail?.code || 'failed';
+      throw error;
     }
     return response.json();
   },
