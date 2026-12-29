@@ -830,6 +830,7 @@
     "loadingModels": "טוען מודלים..."
   },
   "voiceInput": {
+    "listening": "מקשיב...",
     "recording": "מקליט",
     "record": "הקלטת הודעה",
     "stop": "סיום ותמלול",

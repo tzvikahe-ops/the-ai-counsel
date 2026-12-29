@@ -479,11 +479,18 @@ export const api = {
     return response.json();
   },
 
-  async transcribeAudio(audioBase64, language) {
+  async getTranscribeEngine() {
+    const response = await fetch(`${API_BASE}/api/transcribe/engine`);
+    if (!response.ok) throw new Error('Failed to get voice engine');
+    return response.json();
+  },
+
+  async transcribeAudio(audioBase64, language, { partial = false, signal, format = 'wav' } = {}) {
     const response = await fetch(`${API_BASE}/api/transcribe`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio_base64: audioBase64, format: 'wav', language }),
+      body: JSON.stringify({ audio_base64: audioBase64, format, language, partial }),
+      signal,
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));

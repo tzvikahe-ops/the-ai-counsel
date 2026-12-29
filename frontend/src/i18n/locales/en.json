@@ -768,6 +768,7 @@
     "loadingModels": "Loading models..."
   },
   "voiceInput": {
+    "listening": "Listening...",
     "recording": "Recording",
     "record": "Record a message",
     "stop": "Stop and transcribe",

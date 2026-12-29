@@ -8,25 +8,17 @@
   flex-shrink: 0;
 }
 
-/* While recording, the strip takes the textarea's place in the row */
+/* While recording: red dot + timer, discard, stop. The textarea stays in
+   place and fills with live text. */
 .voice-input--recording {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  margin-bottom: 0;
-  gap: 8px;
+  gap: 4px;
 }
 
 .voice-input__status {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: calc(14px * var(--font-scale));
+  gap: 6px;
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .voice-input__dot {
@@ -36,10 +28,6 @@
   background: #ef4444;
   flex-shrink: 0;
   animation: voice-input-blink 1.2s ease-in-out infinite;
-}
-
-.voice-input--recording .voice-input__button {
-  margin-bottom: 4px;
 }
 
 .voice-input__button {

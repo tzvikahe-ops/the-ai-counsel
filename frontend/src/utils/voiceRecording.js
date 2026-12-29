@@ -18,8 +18,13 @@ function pickMimeType() {
     return PREFERRED_MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) || '';
 }
 
-// Starts recording right away. Resolves to { stop, cancel }:
-// stop() resolves to the recorded Blob, cancel() discards everything.
+// Collect audio in short slices so the recording so far can be transcribed
+// while the user is still talking (live text).
+const CHUNK_MS = 250;
+
+// Starts recording right away. Resolves to { snapshot, stop, cancel }:
+// snapshot() returns the audio recorded so far as a Blob (or null), stop()
+// resolves to the whole recording, cancel() discards everything.
 export async function startRecording() {
     const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -37,9 +42,10 @@ export async function startRecording() {
         if (event.data && event.data.size > 0) chunks.push(event.data);
     };
     const releaseMic = () => stream.getTracks().forEach((track) => track.stop());
-    recorder.start();
+    recorder.start(CHUNK_MS);
 
     return {
+        snapshot: () => (chunks.length ? new Blob(chunks, { type: recorder.mimeType || mimeType }) : null),
         stop: () => new Promise((resolve, reject) => {
             if (recorder.state === 'inactive') {
                 releaseMic();
@@ -102,7 +108,16 @@ function encodeWav(samples, sampleRate) {
     return new Blob([buffer], { type: 'audio/wav' });
 }
 
-function blobToBase64(blob) {
+// The server's name for a browser recording's container, or null.
+export function recordingFormat(blob) {
+    const type = (blob?.type || '').toLowerCase();
+    if (type.includes('webm')) return 'webm';
+    if (type.includes('mp4') || type.includes('aac') || type.includes('m4a')) return 'mp4';
+    if (type.includes('ogg')) return 'ogg';
+    return null;
+}
+
+export function blobToBase64(blob) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result).split(',', 2)[1] || '');

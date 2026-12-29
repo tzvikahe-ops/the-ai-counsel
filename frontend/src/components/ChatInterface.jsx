@@ -148,7 +148,11 @@ export default function ChatInterface({
     const [documentResetKey, setDocumentResetKey] = useState(0);
     const [voiceStatus, setVoiceStatus] = useState('idle');
     const voiceBusy = voiceStatus !== 'idle';
+    const isVoiceRecording = voiceStatus === 'recording';
     const messageInputRef = useRef(null);
+    // Text that was in the box when recording started; dictated text goes after it.
+    const inputRef = useRef(input);
+    const voiceBaseRef = useRef('');
     const searchPopoverRef = useRef(null);
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -196,10 +200,25 @@ export default function ChatInterface({
         }
         el.style.height = 'auto';
         el.style.height = `${el.scrollHeight}px`;
+        // Keep the newest dictated words in view once the box hits its max height.
+        if (voiceStatus !== 'idle') el.scrollTop = el.scrollHeight;
+    }, [input, voiceStatus]);
+
+    useEffect(() => {
+        inputRef.current = input;
     }, [input]);
 
-    const appendTranscript = (text) => {
-        setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')} ${text}` : text));
+    const handleVoiceStart = () => {
+        voiceBaseRef.current = inputRef.current;
+    };
+
+    const handleVoiceText = (text) => {
+        const base = voiceBaseRef.current;
+        setInput(base.trim() ? `${base.replace(/\s+$/, '')} ${text}` : text);
+    };
+
+    const handleVoiceCancel = () => {
+        setInput(voiceBaseRef.current);
     };
 
     useEffect(() => {
@@ -464,8 +483,14 @@ export default function ChatInterface({
                             <textarea
                                 ref={messageInputRef}
                                 className="message-input"
-                                hidden={voiceStatus === 'recording'}
-                                placeholder={isLoading ? t('chat.consultingPlaceholder') : voiceStatus === 'transcribing' ? t('voiceInput.transcribing') : t('chat.askPlaceholder')}
+                                readOnly={voiceBusy}
+                                placeholder={isLoading
+                                    ? t('chat.consultingPlaceholder')
+                                    : isVoiceRecording
+                                        ? t('voiceInput.listening')
+                                        : voiceStatus === 'transcribing'
+                                            ? t('voiceInput.transcribing')
+                                            : t('chat.askPlaceholder')}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -475,7 +500,9 @@ export default function ChatInterface({
                             />
 
                             <VoiceInputButton
-                                onTranscript={appendTranscript}
+                                onRecordingStart={handleVoiceStart}
+                                onTranscriptUpdate={handleVoiceText}
+                                onRecordingCancel={handleVoiceCancel}
                                 onStatusChange={setVoiceStatus}
                                 disabled={isLoading}
                             />
@@ -484,7 +511,7 @@ export default function ChatInterface({
                                 <button type="button" className="send-button stop-button" onClick={onAbort} title={t('chat.stopGeneration')}>
                                     ⏹
                                 </button>
-                            ) : (
+                            ) : isVoiceRecording ? null : (
                                 <button type="submit" className="send-button" disabled={!input.trim() || documentsBusy || voiceBusy}>
                                     ➤
                                 </button>

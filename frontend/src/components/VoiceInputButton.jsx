@@ -1,12 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
-import { getVoiceSupportProblem, recordingToWav, startRecording } from '../utils/voiceRecording';
+import {
+    blobToBase64,
+    getVoiceSupportProblem,
+    recordingFormat,
+    recordingToWav,
+    startRecording,
+} from '../utils/voiceRecording';
 import './VoiceInputButton.css';
 
 const MAX_RECORDING_SECONDS = 300;
 const MIN_RECORDING_SECONDS = 0.6;
 const ERROR_VISIBLE_MS = 6000;
+// Live text: while recording, the audio so far is re-transcribed and shown in
+// the textarea. One request at a time; a new one starts as soon as the
+// previous returns and there is new audio. With the local engine (Whisper on
+// this machine's GPU, ~0.4 s per draft) it updates several times a second;
+// through the cloud it is slower and the uploads are bigger (WAV).
+const LIVE = {
+    local: { firstAfter: 0.4, maxSeconds: MAX_RECORDING_SECONDS },
+    cloud: { firstAfter: 1.2, maxSeconds: 120 },
+};
+const LIVE_TICK_MS = 200;
+
+// Asked once per page load; the request also starts loading the local model.
+let enginePromise = null;
+function getEngine() {
+    if (!enginePromise) {
+        enginePromise = api.getTranscribeEngine().catch(() => {
+            enginePromise = null;
+            return { local: false, accepts_compressed: false };
+        });
+    }
+    return enginePromise;
+}
 
 const SERVER_ERROR_KEYS = {
     needs_key: 'voiceInput.needsKey',
@@ -31,23 +59,34 @@ function MicIcon() {
     );
 }
 
-// onStatusChange receives 'idle' | 'starting' | 'recording' | 'transcribing' so the
-// composer can make room for the recording strip and block sending meanwhile.
-export default function VoiceInputButton({ onTranscript, onStatusChange, disabled = false }) {
+// Callbacks for the composer:
+// - onRecordingStart(): remember the text that was in the box before recording.
+// - onTranscriptUpdate(text): show `text` after that remembered text. Called
+//   with live drafts while recording, then once with the final transcript.
+// - onRecordingCancel(): put the box back the way it was.
+// - onStatusChange('idle' | 'starting' | 'recording' | 'transcribing').
+export default function VoiceInputButton({
+    onRecordingStart,
+    onTranscriptUpdate,
+    onRecordingCancel,
+    onStatusChange,
+    disabled = false,
+}) {
     const { t, i18n } = useTranslation();
-    const [status, setStatus] = useState('idle'); // idle | starting | recording | transcribing
+    const [status, setStatus] = useState('idle');
     const [elapsed, setElapsed] = useState(0);
     const [errorKey, setErrorKey] = useState(null);
     const recordingRef = useRef(null);
     const timerRef = useRef(null);
     const startedAtRef = useRef(0);
     const mountedRef = useRef(true);
-    // The auto-stop timer calls finish() from an old render, so read the
-    // latest callback through a ref.
-    const onTranscriptRef = useRef(onTranscript);
+    const liveRef = useRef({ inflight: false, lastSize: 0, lastText: '', abort: null });
+    const engineRef = useRef({ local: false, accepts_compressed: false });
+    // Timers call these from an old render, so read the latest via refs.
+    const callbacksRef = useRef({ onRecordingStart, onTranscriptUpdate, onRecordingCancel });
     useEffect(() => {
-        onTranscriptRef.current = onTranscript;
-    }, [onTranscript]);
+        callbacksRef.current = { onRecordingStart, onTranscriptUpdate, onRecordingCancel };
+    }, [onRecordingStart, onTranscriptUpdate, onRecordingCancel]);
 
     useEffect(() => {
         onStatusChange?.(status);
@@ -55,9 +94,13 @@ export default function VoiceInputButton({ onTranscript, onStatusChange, disable
 
     useEffect(() => {
         mountedRef.current = true;
+        getEngine().then((engine) => {
+            engineRef.current = engine;
+        });
         return () => {
             mountedRef.current = false;
             clearInterval(timerRef.current);
+            liveRef.current.abort?.abort();
             recordingRef.current?.cancel();
             recordingRef.current = null;
         };
@@ -74,29 +117,83 @@ export default function VoiceInputButton({ onTranscript, onStatusChange, disable
         timerRef.current = null;
     };
 
+    const language = () => ((i18n.resolvedLanguage || i18n.language || 'he').startsWith('he') ? 'he' : 'en');
+
+    const usesLocalEngine = () => {
+        const engine = engineRef.current;
+        return Boolean(engine.local && (engine.local_languages || []).includes(language()));
+    };
+
+    // Send the browser's own compressed recording when the server can decode
+    // it (much smaller uploads); otherwise convert to WAV here.
+    const encodeForUpload = async (blob) => {
+        const format = engineRef.current.accepts_compressed ? recordingFormat(blob) : null;
+        if (format) return { base64: await blobToBase64(blob), format, durationSeconds: null };
+        const wav = await recordingToWav(blob);
+        return { ...wav, format: 'wav' };
+    };
+
+    const stopLive = () => {
+        liveRef.current.abort?.abort();
+        liveRef.current.abort = null;
+        liveRef.current.inflight = false;
+    };
+
+    const requestLiveText = async (recording) => {
+        const live = liveRef.current;
+        const blob = recording.snapshot();
+        if (!blob || blob.size === live.lastSize) return;
+        live.inflight = true;
+        live.lastSize = blob.size;
+        const controller = new AbortController();
+        live.abort = controller;
+        try {
+            const { base64, format } = await encodeForUpload(blob);
+            const result = await api.transcribeAudio(base64, language(), { partial: true, signal: controller.signal, format });
+            const text = (result.text || '').trim();
+            // Drop drafts that arrive after the user stopped or cancelled.
+            if (text && mountedRef.current && recordingRef.current === recording) {
+                live.lastText = text;
+                callbacksRef.current.onTranscriptUpdate(text);
+            }
+        } catch {
+            // A missed draft is fine: the next one or the final transcript covers it.
+        } finally {
+            if (live.abort === controller) {
+                live.abort = null;
+                live.inflight = false;
+            }
+        }
+    };
+
     const finish = async () => {
         const recording = recordingRef.current;
         if (!recording) return;
         recordingRef.current = null;
         stopTimer();
+        stopLive();
+        const draft = liveRef.current.lastText;
         setStatus('transcribing');
         try {
             const blob = await recording.stop();
-            const { base64, durationSeconds } = await recordingToWav(blob);
-            if (durationSeconds < MIN_RECORDING_SECONDS) {
+            const { base64, format, durationSeconds } = await encodeForUpload(blob);
+            const recordedSeconds = (Date.now() - startedAtRef.current) / 1000;
+            if ((durationSeconds ?? recordedSeconds) < MIN_RECORDING_SECONDS) {
                 throw Object.assign(new Error('too short'), { code: 'too_short' });
             }
-            const language = (i18n.resolvedLanguage || i18n.language || 'he').startsWith('he') ? 'he' : 'en';
-            const result = await api.transcribeAudio(base64, language);
+            const result = await api.transcribeAudio(base64, language(), { format });
             if (!mountedRef.current) return;
             const text = (result.text || '').trim();
             if (text) {
-                onTranscriptRef.current(text);
-            } else {
+                callbacksRef.current.onTranscriptUpdate(text);
+            } else if (!draft) {
                 setErrorKey('voiceInput.nothingHeard');
             }
         } catch (err) {
-            if (mountedRef.current) setErrorKey(SERVER_ERROR_KEYS[err?.code] || 'voiceInput.failed');
+            // Keep the live draft if there is one; only complain when nothing landed.
+            if (mountedRef.current && !draft) {
+                setErrorKey(SERVER_ERROR_KEYS[err?.code] || 'voiceInput.failed');
+            }
         } finally {
             if (mountedRef.current) setStatus('idle');
         }
@@ -117,14 +214,28 @@ export default function VoiceInputButton({ onTranscript, onStatusChange, disable
                 return;
             }
             recordingRef.current = recording;
+            liveRef.current = { inflight: false, lastSize: 0, lastText: '', abort: null };
+            callbacksRef.current.onRecordingStart?.();
             startedAtRef.current = Date.now();
             setElapsed(0);
             setStatus('recording');
             timerRef.current = setInterval(() => {
                 const seconds = (Date.now() - startedAtRef.current) / 1000;
                 setElapsed(seconds);
-                if (seconds >= MAX_RECORDING_SECONDS) finish();
-            }, 250);
+                if (seconds >= MAX_RECORDING_SECONDS) {
+                    finish();
+                    return;
+                }
+                const live = usesLocalEngine() ? LIVE.local : LIVE.cloud;
+                if (
+                    seconds >= live.firstAfter
+                    && seconds <= live.maxSeconds
+                    && !liveRef.current.inflight
+                    && recordingRef.current === recording
+                ) {
+                    requestLiveText(recording);
+                }
+            }, LIVE_TICK_MS);
         } catch (err) {
             const name = err?.name;
             if (name === 'NotAllowedError' || name === 'SecurityError') setErrorKey('voiceInput.permissionDenied');
@@ -136,8 +247,10 @@ export default function VoiceInputButton({ onTranscript, onStatusChange, disable
 
     const cancel = () => {
         stopTimer();
+        stopLive();
         recordingRef.current?.cancel();
         recordingRef.current = null;
+        callbacksRef.current.onRecordingCancel?.();
         setStatus('idle');
     };
 
@@ -152,9 +265,8 @@ export default function VoiceInputButton({ onTranscript, onStatusChange, disable
         <div className={`voice-input${isRecording ? ' voice-input--recording' : ''}`}>
             {isRecording && (
                 <>
-                    <span className="voice-input__status">
+                    <span className="voice-input__status" title={t('voiceInput.recording')}>
                         <span className="voice-input__dot" aria-hidden="true" />
-                        <span className="voice-input__status-label">{t('voiceInput.recording')}</span>
                         <span className="voice-input__timer ltr" aria-live="off">{formatElapsed(elapsed)}</span>
                     </span>
                     <button

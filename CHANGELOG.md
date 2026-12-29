@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   newest audio-capable Gemini Flash model on OpenRouter (no extra API key). The text is
   added to the input box for review before sending. Recording needs a secure context
   (https or localhost) and stops on its own after 5 minutes.
+- Live text while recording: every second or two the audio so far is re-transcribed by
+  the faster Gemini Flash Lite model (`partial: true` on `/api/transcribe`) and shown in
+  the input box, so the words appear as you speak. On stop, the Flash transcript of the
+  whole recording replaces the draft. Live drafts pause after 2 minutes of recording.
+- Optional local voice engine: `uv sync --extra local-voice` installs faster-whisper with
+  the CUDA libraries, and Hebrew recordings are then transcribed on this machine with
+  ivrit.ai's Hebrew Whisper large-v3-turbo (downloaded once to the Hugging Face cache).
+  On an NVIDIA GPU a live draft takes about 0.4 s, so the text keeps up with the speaker;
+  without a GPU it runs on the CPU. The browser then uploads its own compressed recording
+  instead of WAV. The model starts loading when the chat screen opens
+  (`GET /api/transcribe/engine`); until it is ready, and for other languages, the cloud
+  path is used. `LOCAL_WHISPER=0` turns it off.
 - The composer textarea grows with its content, so a long dictated message is visible
   before it is sent. On narrow screens the search toggle shows only its globe icon to
   leave room for the text.
