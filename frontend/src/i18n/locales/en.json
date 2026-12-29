@@ -767,6 +767,23 @@
     "noModelsFound": "No models found",
     "loadingModels": "Loading models..."
   },
+  "voiceInput": {
+    "recording": "Recording",
+    "record": "Record a message",
+    "stop": "Stop and transcribe",
+    "cancel": "Discard recording",
+    "transcribing": "Transcribing...",
+    "nothingHeard": "No speech was picked up. Try again a little closer to the microphone.",
+    "failed": "The recording could not be transcribed. Try again.",
+    "timeout": "Transcription took too long. Try a shorter recording.",
+    "tooShort": "The recording was too short.",
+    "tooLong": "The recording is too long. Keep it under 5 minutes.",
+    "needsKey": "Voice input needs an OpenRouter API key. Add one in Settings.",
+    "needsHttps": "Recording needs the secure (https) address of the app.",
+    "unsupported": "This browser cannot record audio.",
+    "permissionDenied": "Microphone access is blocked. Allow it in the browser settings and try again.",
+    "noMicrophone": "No microphone was found."
+  },
   "documentUpload": {
     "attachTitle": "Attach documents",
     "attach": "Attach",

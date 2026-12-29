@@ -5,6 +5,19 @@ All notable changes to The AI Counsel will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Voice input in the Council composer: a mic button next to Send records a message
+  instead of typing it. The recording is converted in the browser to 16 kHz mono WAV
+  and transcribed by the new `POST /api/transcribe` endpoint, which sends it to the
+  newest audio-capable Gemini Flash model on OpenRouter (no extra API key). The text is
+  added to the input box for review before sending. Recording needs a secure context
+  (https or localhost) and stops on its own after 5 minutes.
+- The composer textarea grows with its content, so a long dictated message is visible
+  before it is sent. On narrow screens the search toggle shows only its globe icon to
+  leave room for the text.
+
 ## [0.16.0+he.1] - 2026-12-09
 
 > Hebrew edition synced with upstream's search work through v0.16.0. Upstream's

@@ -479,6 +479,21 @@ export const api = {
     return response.json();
   },
 
+  async transcribeAudio(audioBase64, language) {
+    const response = await fetch(`${API_BASE}/api/transcribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: audioBase64, format: 'wav', language }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const error = new Error(data.detail?.message || 'Transcription failed');
+      error.code = data.detail?.code || 'failed';
+      throw error;
+    }
+    return response.json();
+  },
+
   async sendDebateStream(conversationId, options, onEvent, signal) {
     const body = {
       question: options.question,

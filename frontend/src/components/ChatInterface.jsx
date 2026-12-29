@@ -15,6 +15,7 @@ import Stage4, { Stage4Skeleton } from './Stage4';
 import RoundNavigator from './RoundNavigator';
 import CostReport from './CostReport';
 import DocumentUpload from './DocumentUpload';
+import VoiceInputButton from './VoiceInputButton';
 import { loadChatSearchChoice, saveChatSearchChoice } from '../utils/searchChoice';
 import './ChatInterface.css';
 
@@ -145,6 +146,9 @@ export default function ChatInterface({
     const [documentPayload, setDocumentPayload] = useState({ documents: [], attachments: [], warnings: [] });
     const [documentsBusy, setDocumentsBusy] = useState(false);
     const [documentResetKey, setDocumentResetKey] = useState(0);
+    const [voiceStatus, setVoiceStatus] = useState('idle');
+    const voiceBusy = voiceStatus !== 'idle';
+    const messageInputRef = useRef(null);
     const searchPopoverRef = useRef(null);
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -181,6 +185,23 @@ export default function ChatInterface({
         }
     }, [conversation]);
 
+    // Grow the composer with its content (up to the CSS max-height) so a
+    // long dictated message can be reviewed before sending.
+    useLayoutEffect(() => {
+        const el = messageInputRef.current;
+        if (!el) return;
+        if (!input) {
+            el.style.height = '';
+            return;
+        }
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+    }, [input]);
+
+    const appendTranscript = (text) => {
+        setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')} ${text}` : text));
+    };
+
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (searchPopoverRef.current && !searchPopoverRef.current.contains(e.target)) {
@@ -193,7 +214,7 @@ export default function ChatInterface({
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (input.trim() && !isLoading && !documentsBusy) {
+        if (input.trim() && !isLoading && !documentsBusy && !voiceBusy) {
             onSendMessage(input, activeSearchProvider, documentPayload);
             setInput('');
             setDocumentPayload({ documents: [], attachments: [], warnings: [] });
@@ -441,14 +462,22 @@ export default function ChatInterface({
                             </div>
 
                             <textarea
+                                ref={messageInputRef}
                                 className="message-input"
-                                placeholder={isLoading ? t('chat.consultingPlaceholder') : t('chat.askPlaceholder')}
+                                hidden={voiceStatus === 'recording'}
+                                placeholder={isLoading ? t('chat.consultingPlaceholder') : voiceStatus === 'transcribing' ? t('voiceInput.transcribing') : t('chat.askPlaceholder')}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
                                 disabled={isLoading}
                                 rows={1}
-                                style={{ height: 'auto', minHeight: '24px' }}
+                                style={{ minHeight: '24px' }}
+                            />
+
+                            <VoiceInputButton
+                                onTranscript={appendTranscript}
+                                onStatusChange={setVoiceStatus}
+                                disabled={isLoading}
                             />
 
                             {isLoading ? (
@@ -456,7 +485,7 @@ export default function ChatInterface({
                                     ⏹
                                 </button>
                             ) : (
-                                <button type="submit" className="send-button" disabled={!input.trim() || documentsBusy}>
+                                <button type="submit" className="send-button" disabled={!input.trim() || documentsBusy || voiceBusy}>
                                     ➤
                                 </button>
                             )}
